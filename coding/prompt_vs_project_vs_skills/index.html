@@ -192,9 +192,10 @@
       padding: 0.25rem 0.55rem;
     }
 
+    /* Text stays fully opaque so unselected cards keep readable contrast;
+       desaturation and the active card's border carry the selection. */
     .card.dim {
-      opacity: 0.45;
-      filter: saturate(0.7);
+      filter: saturate(0.4);
     }
 
     .card.active-pick {

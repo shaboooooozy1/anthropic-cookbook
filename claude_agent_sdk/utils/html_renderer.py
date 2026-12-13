@@ -319,7 +319,11 @@ def _render_markdown_text(text: str) -> str:
         )
         md.preprocessors.deregister("html_block", strict=False)
         md.inlinePatterns.deregister("html", strict=False)
-        md.treeprocessors.register(_SafeUrlProcessor(), "safe_urls", 1)
+        # Run after the built-in "unescape" treeprocessor (priority 0). Until then a
+        # backslash escape such as `\#` is still a placeholder, so `java&\#115;cript:`
+        # would pass the check and only afterwards become `java&#115;cript:`, which a
+        # browser reads as `javascript:`.
+        md.treeprocessors.register(_SafeUrlProcessor(), "safe_urls", -1)
         result: str = md.convert(text)
         return result
     # Fallback: preserve whitespace and escape HTML
