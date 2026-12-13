@@ -11,6 +11,7 @@ a temp directory and the docker call is stubbed.
 
 from __future__ import annotations
 
+import ast
 import asyncio
 import importlib.util
 import json
@@ -46,6 +47,73 @@ def stack(tmp_path_factory):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module, root
+
+
+@pytest.mark.parametrize("example", ["notebook", "slack"])
+def test_sdk_safety_hook_callbacks(stack, example):
+    _, root = stack
+    if example == "notebook":
+        notebook = json.loads((SRE_DIR.parent / "03_The_site_reliability_agent.ipynb").read_text())
+        source = next(
+            "".join(cell["source"])
+            for cell in notebook["cells"]
+            if cell["cell_type"] == "code" and "def safety_hook(" in "".join(cell["source"])
+        )
+    else:
+        source = (SRE_DIR / "examples" / "sre_bot_slack.py").read_text()
+
+    tree = ast.parse(source)
+    factory = next(
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef) and node.name == "safety_hook"
+    )
+    options = next(
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "ClaudeAgentOptions"
+    )
+    hooks = next(keyword.value for keyword in options.keywords if keyword.arg == "hooks")
+    namespace = {
+        "asyncio": asyncio,
+        "json": json,
+        "HOOKS_DIR": root / "hooks",
+        "MCP_SERVER_PATH": root / "sre_mcp_server.py",
+        "SRE_PROJECT_ROOT": str(root),
+        "HookMatcher": pytest.importorskip("claude_agent_sdk").HookMatcher,
+    }
+    exec(compile(ast.Module(body=[factory], type_ignores=[]), "<safety_hook>", "exec"), namespace)  # noqa: S102
+    matchers = eval(compile(ast.Expression(hooks), "<hooks>", "eval"), namespace)["PreToolUse"]  # noqa: S307
+    callbacks = {matcher.matcher: matcher.hooks[0] for matcher in matchers}
+    assert set(callbacks) == {"mcp__sre__edit_config_file", "mcp__sre__run_shell_command"}
+
+    def run(matcher, tool_input):
+        return asyncio.run(callbacks[matcher]({"tool_input": tool_input}, None, {}))
+
+    edit_hook = "mcp__sre__edit_config_file"
+    deploy_hook = "mcp__sre__run_shell_command"
+    assert run(edit_hook, {"new_value": "DB_POOL_SIZE=20"}) == {}
+    denied = run(edit_hook, {"new_value": "DB_POOL_SIZE=500"})["hookSpecificOutput"]
+    assert denied["permissionDecision"] == "deny"
+    assert "outside safe range" in denied["permissionDecisionReason"]
+
+    env_file = root / "config" / "api-server.env"
+    original = env_file.read_text()
+    try:
+        assert run(deploy_hook, {"command": UP}) == {}
+        env_file.write_text(original.replace(POOL, "DB_POOL_SIZE=500"))
+        denied = run(deploy_hook, {"command": UP})["hookSpecificOutput"]
+        assert denied["permissionDecision"] == "deny"
+        assert "outside safe range" in denied["permissionDecisionReason"]
+    finally:
+        env_file.write_text(original)
+
+    missing = namespace["safety_hook"]("missing.sh")
+    denied = asyncio.run(missing({"tool_input": {}}, None, {}))["hookSpecificOutput"]
+    assert denied["permissionDecision"] == "deny"
+    assert denied["permissionDecisionReason"]
 
 
 @pytest.fixture

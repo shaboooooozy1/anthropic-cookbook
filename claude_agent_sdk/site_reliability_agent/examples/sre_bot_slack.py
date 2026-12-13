@@ -91,6 +91,7 @@ try:
     from claude_agent_sdk import (
         AssistantMessage,
         ClaudeAgentOptions,
+        HookMatcher,
         ResultMessage,
         TextBlock,
         ToolUseBlock,
@@ -103,6 +104,35 @@ except ImportError:
     print("   Note: The SDK also requires Claude Code CLI:")
     print("   npm install -g @anthropic-ai/claude-code")
     sys.exit(1)
+
+
+def safety_hook(script):
+    async def validate(input_data, tool_use_id, context):
+        try:
+            process = await asyncio.create_subprocess_exec(
+                "bash",
+                str(HOOKS_DIR / script),
+                cwd=str(MCP_SERVER_PATH.parent),
+                stdin=asyncio.subprocess.PIPE,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            _, stderr = await process.communicate(json.dumps(input_data).encode())
+            if process.returncode == 0:
+                return {}
+            reason = stderr.decode(errors="replace").strip() or "Safety hook failed"
+        except OSError as exc:
+            reason = f"Safety hook failed: {exc}"
+        return {
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": reason,
+            }
+        }
+
+    return validate
+
 
 # Validate environment variables
 missing_vars = []
@@ -489,31 +519,16 @@ async def process_investigation(
             "mcp__sre__run_shell_command",
             "mcp__sre__get_container_logs",
         ],
-        # The same PreToolUse hooks the notebook registers, kept here so this example
-        # mirrors it. Treat them as a second layer only: whether a hook actually runs
-        # depends on how the SDK consumes this shape, so the DB_POOL_SIZE range and the
-        # unsafe-config deploy check are enforced inside the MCP tools themselves
-        # (sre_mcp_server.py), which is what actually blocks either operation.
         hooks={
             "PreToolUse": [
-                {
-                    "matcher": "mcp__sre__edit_config_file",
-                    "hooks": [
-                        {
-                            "type": "command",
-                            "command": f"bash {HOOKS_DIR}/validate_pool_size.sh",
-                        }
-                    ],
-                },
-                {
-                    "matcher": "mcp__sre__run_shell_command",
-                    "hooks": [
-                        {
-                            "type": "command",
-                            "command": f"bash {HOOKS_DIR}/validate_config_before_deploy.sh",
-                        }
-                    ],
-                },
+                HookMatcher(
+                    matcher="mcp__sre__edit_config_file",
+                    hooks=[safety_hook("validate_pool_size.sh")],
+                ),
+                HookMatcher(
+                    matcher="mcp__sre__run_shell_command",
+                    hooks=[safety_hook("validate_config_before_deploy.sh")],
+                ),
             ],
         },
         permission_mode="acceptEdits",
