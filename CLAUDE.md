@@ -150,3 +150,5 @@ PRs trigger:
 - `links.yml` / `claude-link-review.yml` — link validation
 - `claude-model-check.yml` — confirm model IDs match current aliases
 - `claude-pr-review.yml` — overall Claude review
+
+The `claude-*.yml` workflows sign in with Workload Identity Federation in `anthropics`-owned repositories. A fork cannot use that federation rule, so there they use the fork's `ANTHROPIC_API_KEY` secret and skip the Claude step with a warning when it is not set. With that key, a manually dispatched run refuses a pull request from another repository.

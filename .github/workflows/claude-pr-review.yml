@@ -42,15 +42,44 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/pull/{0}/head', inputs.pr_number) || '' }}
 
+      # The federation rule below belongs to the upstream anthropics org and
+      # rejects OIDC tokens minted for a fork. A fork authenticates with its own
+      # ANTHROPIC_API_KEY secret instead, and skips this review when it is unset.
+      # The action restores trusted .claude and MCP config only on pull_request
+      # events, so a manual run must not hand that long-lived key to a pull
+      # request from another repository.
+      - name: Resolve Anthropic auth
+        id: anthropic-auth
+        env:
+          HAS_API_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ steps.pr-number.outputs.number }}
+        run: |
+          if [ "$GITHUB_REPOSITORY_OWNER" = "anthropics" ]; then
+            method=wif
+          elif [ "$HAS_API_KEY" != "true" ]; then
+            method=none
+            echo "::warning::ANTHROPIC_API_KEY is not configured for $GITHUB_REPOSITORY; skipping Claude PR review."
+          elif [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ] ||
+               [ "$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json isCrossRepository --jq .isCrossRepository)" = "false" ]; then
+            method=api-key
+          else
+            echo "::error::Pull request #$PR_NUMBER is not confirmed to come from $GITHUB_REPOSITORY; refusing to run Claude on it with ANTHROPIC_API_KEY."
+            exit 1
+          fi
+          echo "method=$method" >> "$GITHUB_OUTPUT"
+
       - name: Run Claude PR Review
+        if: steps.anthropic-auth.outputs.method != 'none'
         uses: anthropics/claude-code-action@cfc3eb22bfed5c26ef66e3223c982af27e4524de # v1.0.231 (>=v1.0.130 for WIF inputs)
         with:
           # Anthropic auth via Workload Identity Federation — the action
           # exchanges this job's GitHub OIDC token (id-token: write above)
           # for a short-lived access token instead of a static API key.
-          anthropic_federation_rule_id: fdrl_01SqmTwzmEE547mtaYN1mqHL
-          anthropic_organization_id: 1ec12c5c-6542-4da8-bf2f-c15919aef01c
-          anthropic_service_account_id: svac_01BHcCBa1UWFvNrHMqJjuaUZ
+          anthropic_federation_rule_id: ${{ steps.anthropic-auth.outputs.method == 'wif' && 'fdrl_01SqmTwzmEE547mtaYN1mqHL' || '' }}
+          anthropic_organization_id: ${{ steps.anthropic-auth.outputs.method == 'wif' && '1ec12c5c-6542-4da8-bf2f-c15919aef01c' || '' }}
+          anthropic_service_account_id: ${{ steps.anthropic-auth.outputs.method == 'wif' && 'svac_01BHcCBa1UWFvNrHMqJjuaUZ' || '' }}
+          anthropic_api_key: ${{ steps.anthropic-auth.outputs.method == 'api-key' && secrets.ANTHROPIC_API_KEY || '' }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           prompt: |
             /review-pr-ci ${{ steps.pr-number.outputs.number }}

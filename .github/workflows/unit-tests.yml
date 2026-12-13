@@ -12,6 +12,8 @@ on:
       # paths, author ordering), so data-only PRs must run it too.
       - 'registry.yaml'
       - 'authors.yaml'
+      # Likewise for the auth guard in the Claude review workflows.
+      - '.github/workflows/claude-*.yml'
   push:
     branches: [main]
     paths:
@@ -20,6 +22,7 @@ on:
       - 'uv.lock'
       - 'registry.yaml'
       - 'authors.yaml'
+      - '.github/workflows/claude-*.yml'
 
 permissions:
   contents: read
