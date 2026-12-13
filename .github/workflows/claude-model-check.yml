@@ -70,20 +70,30 @@ jobs:
       # The federation rule below belongs to the upstream anthropics org and
       # rejects OIDC tokens minted for a fork. A fork authenticates with its own
       # ANTHROPIC_API_KEY secret instead, and skips this check when it is unset.
+      # The action restores trusted .claude and MCP config only on pull_request
+      # events, so a manual run must not hand that long-lived key to a pull
+      # request from another repository.
       - name: Resolve Anthropic auth
         id: anthropic-auth
         if: steps.changed-files.outputs.has_files == 'true'
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          HAS_API_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ steps.pr-number.outputs.number }}
         run: |
           if [ "$GITHUB_REPOSITORY_OWNER" = "anthropics" ]; then
-            echo "method=wif" >> "$GITHUB_OUTPUT"
-          elif [ -n "$ANTHROPIC_API_KEY" ]; then
-            echo "method=api-key" >> "$GITHUB_OUTPUT"
-          else
-            echo "method=none" >> "$GITHUB_OUTPUT"
+            method=wif
+          elif [ "$HAS_API_KEY" != "true" ]; then
+            method=none
             echo "::warning::ANTHROPIC_API_KEY is not configured for $GITHUB_REPOSITORY; skipping Claude model check."
+          elif [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ] ||
+               [ "$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json isCrossRepository --jq .isCrossRepository)" = "false" ]; then
+            method=api-key
+          else
+            echo "::error::Pull request #$PR_NUMBER is not confirmed to come from $GITHUB_REPOSITORY; refusing to run Claude on it with ANTHROPIC_API_KEY."
+            exit 1
           fi
+          echo "method=$method" >> "$GITHUB_OUTPUT"
 
       - name: Claude Model Validation
         if: steps.changed-files.outputs.has_files == 'true' && steps.anthropic-auth.outputs.method != 'none'
