@@ -205,6 +205,24 @@ class TestDownloadAllFiles:
         assert (tmp_path / "result.csv").read_bytes() == b"first"
         assert (tmp_path / "result_2.csv").read_bytes() == b"second"
 
+    def test_names_that_resolve_to_one_file_get_unique_paths(self, tmp_path: Path):
+        # An existing symlink in the output directory makes two names one file.
+        (tmp_path / "real.csv").write_bytes(b"")
+        (tmp_path / "alias.csv").symlink_to(tmp_path / "real.csv")
+        client = MagicMock()
+        client.files.retrieve_metadata.side_effect = [
+            SimpleNamespace(filename="real.csv"),
+            SimpleNamespace(filename="alias.csv"),
+        ]
+        client.files.download.side_effect = [io.BytesIO(b"first"), io.BytesIO(b"second")]
+
+        response = SimpleNamespace(content=[make_bash_tool_block(["f1", "f2"])])
+        results = file_utils.download_all_files(client, response, output_dir=str(tmp_path))
+
+        assert all(r["success"] for r in results)
+        assert (tmp_path / "real.csv").read_bytes() == b"first"
+        assert (tmp_path / "alias_2.csv").read_bytes() == b"second"
+
 
 class TestPrintDownloadSummary:
     def test_prints_success_and_failure(self, capsys):

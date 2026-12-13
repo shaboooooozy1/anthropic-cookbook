@@ -217,10 +217,12 @@ def download_all_files(
         output_path = os.path.join(output_dir, filename)
         stem, ext = os.path.splitext(output_path)
         n = 2
-        while output_path in used_paths:
+        # Compare resolved paths: an existing symlink in output_dir can point two
+        # different spellings at the same file.
+        while os.path.realpath(output_path) in used_paths:
             output_path = f"{stem}_{n}{ext}"
             n += 1
-        used_paths.add(output_path)
+        used_paths.add(os.path.realpath(output_path))
 
         # Download the file
         result = download_file(client, file_id, output_path, overwrite=overwrite)

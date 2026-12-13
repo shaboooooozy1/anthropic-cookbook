@@ -333,6 +333,24 @@ needs_bash = pytest.mark.skipif(BASH is None, reason="the generated hooks are Ba
 )
 def test_pool_size_hook(sre, new_value, exit_code):
     assert run_hook(sre, "validate_pool_size.sh", {"new_value": new_value}) == exit_code
+    tool_input = {"path": "config/api-server.env", "new_value": new_value}
+    assert run_hook(sre, "validate_pool_size.sh", tool_input) == exit_code
+
+
+@needs_bash
+@pytest.mark.parametrize(
+    ("path", "exit_code"),
+    [
+        ("config/prometheus.yml", 0),
+        ("./config/prometheus.yml", 0),
+        ("config/API-Server.env", 2),
+        ("config/../config/api-server.env", 2),
+    ],
+)
+def test_pool_size_hook_scoped_to_env_file(sre, path, exit_code):
+    # YAML quoting is ordinary outside the env file; the env file keeps every rule.
+    tool_input = {"path": path, "new_value": 'DB_POOL_SIZE: "500"'}
+    assert run_hook(sre, "validate_pool_size.sh", tool_input) == exit_code
 
 
 @needs_bash

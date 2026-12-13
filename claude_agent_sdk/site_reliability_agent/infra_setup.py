@@ -1038,7 +1038,7 @@ INPUT=$(cat)
 # "nothing wrong" (its stderr goes to /dev/null, and the old version treated
 # empty output as a pass).
 VERDICT=$(echo "$INPUT" | python3 -c "
-import sys, json, re
+import os, sys, json, re
 LINE = re.compile(r'^[ \\t]*(?:export[ \\t]+)?DB_POOL_SIZE[ \\t]*[:=](.*)')
 SKIP = re.compile(r'^[ \\t]*(?:#.*)?\\Z')
 OKLINE = re.compile(r'^[\\t\\r\\x20-\\x7e]*\\Z')
@@ -1049,6 +1049,15 @@ try:
     inp = json.load(sys.stdin).get('tool_input', {})
     text = inp.get('new_value', '') or inp.get('replace', '')
     problem = ''
+    # Only the api-server env file holds DB_POOL_SIZE, and the quote and ASCII
+    # rules below are env-file rules: applied to config/prometheus.yml they would
+    # refuse ordinary YAML. Edits to other files pass here; sre_mcp_server.py
+    # still checks every edit itself. Matched on the lowercased file name, so a
+    # different spelling of the same file on a case-insensitive filesystem is
+    # still checked, and a call with no path is checked too.
+    target = str(inp.get('path', '') or '')
+    if target and os.path.basename(os.path.normpath(target)).lower() != 'api-server.env':
+        text = ''
     # A carriage return that is not half of a line ending is refused, as in
     # sre_mcp_server.py: compose strips one before a key, which hides the
     # assignment from LINE.
