@@ -155,9 +155,9 @@
       padding: 1.35rem 1.25rem 1.4rem;
       box-shadow: var(--shadow);
       overflow: hidden;
-      opacity: 0;
-      transform: translateY(18px);
-      animation: rise 0.65s ease forwards;
+      /* Final state is the base style; "backwards" applies the first keyframe only
+         during the entrance delay, so .card.dim and :hover still take effect after. */
+      animation: rise 0.65s ease backwards;
       transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
     }
 

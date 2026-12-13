@@ -189,6 +189,7 @@ def download_all_files(
     """
     file_ids = extract_file_ids(response)
     results = []
+    used_paths: set[str] = set()
 
     for i, file_id in enumerate(file_ids, 1):
         # Try to get file metadata for proper filename
@@ -210,8 +211,16 @@ def download_all_files(
         if prefix:
             filename = f"{prefix}{filename}"
 
-        # Construct full output path
+        # Construct full output path. Two files in one batch can share a name once
+        # directories are stripped (e.g. "reports/a.csv" and "a.csv"), so give later
+        # ones a numeric suffix rather than letting them overwrite earlier downloads.
         output_path = os.path.join(output_dir, filename)
+        stem, ext = os.path.splitext(output_path)
+        n = 2
+        while output_path in used_paths:
+            output_path = f"{stem}_{n}{ext}"
+            n += 1
+        used_paths.add(output_path)
 
         # Download the file
         result = download_file(client, file_id, output_path, overwrite=overwrite)

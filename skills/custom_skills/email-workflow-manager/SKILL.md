@@ -1,6 +1,6 @@
 ---
 name: email-workflow-manager
-description: Triages Microsoft 365 / Outlook inbox for a commercial P&C insurance broker. Categorizes unread mail into HIGH / MEDIUM / LOW / NOISE tiers, extracts active pipeline items with stage and next-action, flags emails needing response with draft points, and produces daily triage reports or weekly pipeline roll-ups with sent-items audits. Use whenever the user mentions email, inbox, Outlook, M365, Microsoft 365, unread, triage, follow-up, or pipeline from inbox. Use when the user says "triage my inbox," "what's in my email," "what do I need to respond to," "summarize my unread," "pull pipeline items," "weekly inbox review," "give me a triage report," "what needs follow-up," or asks to audit sent mail. Prefer M365 MCP tools (outlook_email_search, outlook_calendar_search) unless the user specifies Superhuman Mail. Excludes self-forwarding addresses from sent-item analysis. Delegates reply drafting to the churchill-hemingway-engine skill.
+description: Triages a Microsoft 365 / Outlook inbox for a commercial P&C insurance broker into HIGH / MEDIUM / LOW / NOISE tiers, extracts pipeline items with next actions, flags emails needing a response, and produces daily triage reports or weekly pipeline roll-ups. Use when the user asks about their email, inbox, unread mail, follow-ups or pipeline from the inbox; see "When to Trigger" for the full list.
 license: MIT
 metadata:
   author: Will Bloomstine

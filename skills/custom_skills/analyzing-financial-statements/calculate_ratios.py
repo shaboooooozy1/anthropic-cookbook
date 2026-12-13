@@ -292,9 +292,16 @@ def generate_summary(ratios: dict[str, Any]) -> str:
     # Leverage summary
     lev = ratios.get("leverage", {})
     if "debt_to_equity" in lev:
-        summary_parts.append(
-            f"Debt-to-equity of {lev['debt_to_equity']:.2f} indicates {'conservative' if lev['debt_to_equity'] < 0.5 else 'moderate' if lev['debt_to_equity'] < 1 else 'high'} leverage."
-        )
+        if lev["debt_to_equity"] < 0:
+            # Negative equity makes the ratio negative; the usual thresholds don't apply.
+            summary_parts.append(
+                f"Debt-to-equity of {lev['debt_to_equity']:.2f} reflects negative shareholders' "
+                "equity, a sign of financial distress rather than conservative leverage."
+            )
+        else:
+            summary_parts.append(
+                f"Debt-to-equity of {lev['debt_to_equity']:.2f} indicates {'conservative' if lev['debt_to_equity'] < 0.5 else 'moderate' if lev['debt_to_equity'] < 1 else 'high'} leverage."
+            )
 
     # Valuation summary
     val = ratios.get("valuation", {})

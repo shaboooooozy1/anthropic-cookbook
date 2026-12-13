@@ -27,7 +27,7 @@ Rate limited.
 Upstream Graph API issue.
 
 1. Retry once after 10 seconds.
-2. On second failure, fall back to Superhuman Mail MCP for the current workflow step only. Flag the fallback in the output.
+2. On second failure, stop and ask the user whether to continue against Superhuman Mail MCP for the current workflow step only. Do not switch mailboxes without that confirmation; the two can hold different content windows and thread histories.
 
 ## Superhuman Mail MCP Errors
 

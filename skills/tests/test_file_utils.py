@@ -190,6 +190,21 @@ class TestDownloadAllFiles:
         assert results[0]["success"] is True
         assert results[0]["output_path"].endswith("file_1.bin")
 
+    def test_names_that_collide_after_basename_get_unique_paths(self, tmp_path: Path):
+        client = MagicMock()
+        client.files.retrieve_metadata.side_effect = [
+            SimpleNamespace(filename="reports/result.csv"),
+            SimpleNamespace(filename="result.csv"),
+        ]
+        client.files.download.side_effect = [io.BytesIO(b"first"), io.BytesIO(b"second")]
+
+        response = SimpleNamespace(content=[make_bash_tool_block(["f1", "f2"])])
+        results = file_utils.download_all_files(client, response, output_dir=str(tmp_path))
+
+        assert all(r["success"] for r in results)
+        assert (tmp_path / "result.csv").read_bytes() == b"first"
+        assert (tmp_path / "result_2.csv").read_bytes() == b"second"
+
 
 class TestPrintDownloadSummary:
     def test_prints_success_and_failure(self, capsys):

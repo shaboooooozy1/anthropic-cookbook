@@ -1086,7 +1086,7 @@ except Exception as exc:
 " 2>/dev/null)
 
 if [ "$VERDICT" != "OK" ]; then
-    echo "BLOCKED: ${VERDICT:-hook produced no verdict}"
+    echo "BLOCKED: ${VERDICT:-hook produced no verdict}" >&2
     # 2, not 1: a PreToolUse hook denies the call on exit 2 specifically.
     exit 2
 fi
@@ -1158,7 +1158,7 @@ except Exception as exc:
     print('could not read config/api-server.env (' + str(exc) + ')')
 " "$CONFIG_FILE" 2>/dev/null)
         if [ "$VERDICT" != "OK" ]; then
-            echo "BLOCKED: Cannot deploy - ${VERDICT:-hook produced no verdict}"
+            echo "BLOCKED: Cannot deploy - ${VERDICT:-hook produced no verdict}" >&2
             # 2, not 1: a PreToolUse hook denies the call on exit 2 specifically.
             exit 2
         fi
