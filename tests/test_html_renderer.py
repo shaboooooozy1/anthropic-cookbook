@@ -1,7 +1,7 @@
 """URL scheme filtering in claude_agent_sdk/utils/html_renderer.py.
 
-The markdown library is an optional dependency of the renderer, so these tests are
-skipped where it isn't installed.
+markdown is a dev dependency of the root project, so these tests run in the unit-test
+job instead of being skipped when it is missing.
 """
 
 from __future__ import annotations
@@ -10,8 +10,6 @@ import importlib.util
 from pathlib import Path
 
 import pytest
-
-pytest.importorskip("markdown")
 
 RENDERER = Path(__file__).parent.parent / "claude_agent_sdk" / "utils" / "html_renderer.py"
 spec = importlib.util.spec_from_file_location("html_renderer", RENDERER)
