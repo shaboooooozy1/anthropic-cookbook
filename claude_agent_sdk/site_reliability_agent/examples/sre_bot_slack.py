@@ -641,6 +641,11 @@ async def start_webhook_server():
     await site.start()
     print(f"🌐 Webhook server listening on http://{WEBHOOK_HOST}:{WEBHOOK_PORT}")
     print(f"   PagerDuty webhook URL: http://<your-host>:{WEBHOOK_PORT}/webhooks/pagerduty")
+    if WEBHOOK_HOST in ("127.0.0.1", "localhost"):
+        print(
+            "   Listening on loopback only: set WEBHOOK_HOST=0.0.0.0 or use a tunnel "
+            "before PagerDuty can deliver webhooks."
+        )
 
     # Keep the server running
     while True:

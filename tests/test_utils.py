@@ -193,6 +193,11 @@ class TestValidateUsesEnvForApiKey:
         cells = [code(0, 'client = Anthropic(api_key="sk-ant-leak")')]
         assert validate_uses_env_for_api_key(cells) == []
 
+    def test_non_anthropic_sk_literal_warns(self):
+        # validate_no_hardcoded_secrets only matches sk-ant-, so this must warn here.
+        cells = [code(0, 'client = OpenAI(api_key="sk-proj-leak")')]
+        assert len(validate_uses_env_for_api_key(cells)) == 1
+
 
 class TestFindDatedModelIds:
     def test_dated_api_model_flagged(self):

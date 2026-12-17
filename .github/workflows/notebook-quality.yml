@@ -144,16 +144,6 @@ jobs:
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
 
-      # The validate step runs with continue-on-error so the Claude summary
-      # above can post first; this gate makes the result count toward the job.
-      # `!= 'false'` also fails the job when the validate step crashed before
-      # writing the output.
-      - name: Fail job on validation issues
-        if: steps.validate.outputs.has_issues != 'false'
-        run: |
-          echo "::error::Notebook validation reported issues or did not complete; see the 'Validate notebook structure' step."
-          exit 1
-
       # Only run API tests on main branch or for maintainers (costs money)
       # TODO: this step still reads the static ANTHROPIC_API_KEY secret. The
       # claude-code-action steps above use Workload Identity Federation; this
@@ -213,3 +203,14 @@ jobs:
           name: notebook-test-outputs
           path: test_outputs/
           retention-days: 7
+
+      # The validate step runs with continue-on-error so the Claude summary
+      # can post first; this gate makes the result count toward the job. It is
+      # the last step so a validation failure does not skip the execute steps
+      # above (their `if:` carries an implicit success()). `!= 'false'` also
+      # fails the job when the validate step crashed before writing the output.
+      - name: Fail job on validation issues
+        if: always() && steps.validate.outputs.has_issues != 'false'
+        run: |
+          echo "::error::Notebook validation reported issues or did not complete; see the 'Validate notebook structure' step."
+          exit 1

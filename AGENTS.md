@@ -25,9 +25,9 @@ for the authoritative dev workflow, code style, and commands.
   still pass; only live API execution is blocked. `TEST_MODE`/`MAX_TOKENS` in `.env.example`
   are documentation only and are not read by the test harness.
 - The "application" is Jupyter. Run the dev server with
-  `uv run --locked jupyter lab --no-browser --port 8888 --ip 0.0.0.0 --ServerApp.token="" --ServerApp.password=""`
-  and open `http://localhost:8888/lab` inside the isolated Cloud Agent environment.
-  This command disables Jupyter authentication: do not expose it on a public or
-  untrusted network. Notebook outputs are intentionally committed to the
+  `uv run --locked jupyter lab --no-browser --port 8888 --ip 0.0.0.0`
+  and open the `http://127.0.0.1:8888/lab?token=...` URL that Jupyter prints. Keep
+  token authentication on: the Cloud Agent forwards port 8888, and an open Jupyter
+  server lets anyone who reaches it run code and read the environment's API keys. Notebook outputs are intentionally committed to the
   repo, so re-running notebooks will produce diffs — only commit notebook output changes
   intentionally.

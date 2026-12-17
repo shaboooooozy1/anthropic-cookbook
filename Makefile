@@ -59,12 +59,12 @@ fix:
 # Run tests
 test:
 	@echo "Running tests..."
-	uv run pytest
+	uv run pytest --ignore=tests/notebook_tests
 
 # Run tests with coverage report
 test-cov:
 	@echo "Running tests with coverage..."
-	uv run pytest --cov --cov-report=term-missing --cov-report=html
+	uv run pytest --ignore=tests/notebook_tests --cov --cov-report=term-missing --cov-report=html
 
 # Install dependencies
 install:

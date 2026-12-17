@@ -208,7 +208,7 @@ def validate_uses_env_for_api_key(cells: list[CellInfo]) -> list[str]:
             continue
         for match in _LITERAL_API_KEY_PATTERN.finditer(cell.source):
             literal = match.group(2)
-            if literal.startswith("sk-"):
+            if any(re.search(pattern, literal) for pattern in API_KEY_PATTERNS):
                 # Already covered by validate_no_hardcoded_secrets; skip duplicate.
                 continue
             warnings.append(
