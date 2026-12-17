@@ -49,6 +49,8 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
+          # Branch tip before this push (all zeros when the push created the branch).
+          PUSH_BEFORE: ${{ github.event.before }}
         # shell: bash runs `bash --noprofile --norc -eo pipefail {0}`. The default
         # `bash -e {0}` has no pipefail, so `validate_notebooks.py | tee` returned
         # tee's 0 and a failing validator was reported as "no issues".
@@ -67,8 +69,17 @@ jobs:
               exit 1
             fi
           else
-            if ! DIFF_OUT=$(git diff --name-only --diff-filter=d HEAD~1 HEAD); then
-              echo "::error::git diff HEAD~1 HEAD failed; cannot determine changed notebooks"
+            # Diff the whole push, not just its last commit. Fall back to HEAD~1
+            # only when "before" is unusable: a new branch (all zeros) or a force
+            # push whose old tip is not in the fetched history.
+            PUSH_BASE="HEAD~1"
+            if [ -n "$PUSH_BEFORE" ] && git cat-file -e "${PUSH_BEFORE}^{commit}" 2>/dev/null; then
+              PUSH_BASE="$PUSH_BEFORE"
+            else
+              echo "::warning::push 'before' commit unavailable; validating only HEAD~1..HEAD"
+            fi
+            if ! DIFF_OUT=$(git diff --name-only --diff-filter=d "$PUSH_BASE" HEAD); then
+              echo "::error::git diff $PUSH_BASE HEAD failed; cannot determine changed notebooks"
               exit 1
             fi
           fi

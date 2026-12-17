@@ -45,6 +45,8 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
+          # Branch tip before this push (all zeros when the push created the branch).
+          PUSH_BEFORE: ${{ github.event.before }}
         run: |
           # The if-conditions (exempt from -e) make a git failure fail the step
           # instead of being masked into "no notebooks changed" by `|| echo ""`.
@@ -58,9 +60,18 @@ jobs:
               exit 1
             fi
           else
-            # For push to main, get notebooks changed in the push
-            if ! DIFF_OUT=$(git diff --name-only --diff-filter=d HEAD~1 HEAD); then
-              echo "::error::git diff HEAD~1 HEAD failed; cannot determine changed notebooks"
+            # For push to main, get notebooks changed in the whole push, not just
+            # its last commit. Fall back to HEAD~1 only when "before" is unusable:
+            # a new branch (all zeros) or a force push whose old tip is not in
+            # the fetched history.
+            PUSH_BASE="HEAD~1"
+            if [ -n "$PUSH_BEFORE" ] && git cat-file -e "${PUSH_BEFORE}^{commit}" 2>/dev/null; then
+              PUSH_BASE="$PUSH_BEFORE"
+            else
+              echo "::warning::push 'before' commit unavailable; testing only HEAD~1..HEAD"
+            fi
+            if ! DIFF_OUT=$(git diff --name-only --diff-filter=d "$PUSH_BASE" HEAD); then
+              echo "::error::git diff $PUSH_BASE HEAD failed; cannot determine changed notebooks"
               exit 1
             fi
           fi
