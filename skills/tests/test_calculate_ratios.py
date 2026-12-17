@@ -230,3 +230,8 @@ class TestTopLevelHelpers:
 
     def test_generate_summary_empty_on_no_data(self):
         assert calculate_ratios.generate_summary({}) == "Insufficient data for summary."
+
+    def test_generate_summary_negative_equity_is_not_conservative(self):
+        summary = calculate_ratios.generate_summary({"leverage": {"debt_to_equity": -2.5}})
+        assert "negative shareholders' equity" in summary
+        assert "conservative" not in summary
