@@ -102,7 +102,7 @@ For every HIGH and MEDIUM item, produce:
 - **Draft response points** — three bullets maximum, no prose
 - **Priority** — HIGH / MEDIUM
 
-When the user asks for an actual drafted reply (not just points), **invoke the `churchill-hemingway-engine` skill** with the draft points as input. Do not draft prose directly in this skill.
+When the user asks for an actual drafted reply (not just points), **invoke the `churchill-hemingway-engine` skill** with the draft points as input. Do not draft prose directly in this skill. That skill is not bundled with this cookbook; if it is not installed, tell the user so and return the draft points only.
 
 ### Workflow 4 — Weekly Inbox Review
 
@@ -172,7 +172,7 @@ Every output uses one of four templates, defined in full in `references/output-t
 
 This skill composes with:
 
-- **`churchill-hemingway-engine`** — invoked whenever actual prose is drafted. Pass draft points; receive finished copy. Never draft prose here directly.
+- **`churchill-hemingway-engine`** — invoked whenever actual prose is drafted. Pass draft points; receive finished copy. Never draft prose here directly. Not bundled with this cookbook: until it is installed, return the draft points and tell the user that drafted prose needs that skill.
 - **`momentum-engine`** (pending Phase 2) — when triage surfaces a pipeline action that needs to be created or advanced, pass the item to momentum-engine for action creation. Until momentum-engine ships, emit the recommended action as plain text in the Triage Report.
 - **`outreach-workflow`** (pending Phase 2) — when triage surfaces a prospect requiring net-new outreach (not a reply), hand off. Until outreach-workflow ships, flag with the tag `[OUTREACH-CANDIDATE]` in the report and proceed.
 
