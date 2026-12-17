@@ -5,7 +5,7 @@ license: MIT
 metadata:
   author: Will Bloomstine
   version: 1.0.0
-  owner: wbloomstine@hubinternational.com
+  owner: owner@example.com
   role: ARM Client Executive, HUB International (Erie, PA)
   mcp-servers: microsoft-365, superhuman-mail, hubspot, google-calendar
   composes-with: churchill-hemingway-engine
@@ -199,6 +199,6 @@ Detail files. Load only when the workflow needs them.
 - `references/triage-tier-definitions.md` — full decision rules for HIGH / MEDIUM / LOW / NOISE classification, with examples drawn from HUB commercial P&C inbox patterns.
 - `references/pipeline-stage-taxonomy.md` — definitions and entry/exit criteria for prospecting, active pursuit, proposal, closing, stalled.
 - `references/hub-internal-senders.md` — domain list and name list for recognizing internal HUB International traffic, including Erie office, regional leadership, carrier reps, and shared mailboxes.
-- `references/self-forward-exclusion-list.md` — the four self-forwarding addresses to exclude from sent-items analysis: wblooms325@gmail.com, williebeamin459@gmail.com, will.bloomstine@outlook.com, wb@lakeshark.co.
+- `references/self-forward-exclusion-list.md` — the four self-forwarding addresses to exclude from sent-items analysis (placeholders here; fill in the real addresses in your installed copy, not in this repository).
 - `references/output-templates.md` — exact markdown templates for Triage Report, Pipeline Roll-Up, Follow-Up Queue, and Weekly Digest.
 - `references/tool-fallback-logic.md` — decision tree for MCP auth failures, rate limits, and when to fall back from M365 to Superhuman Mail.

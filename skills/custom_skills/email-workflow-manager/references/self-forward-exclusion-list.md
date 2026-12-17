@@ -8,10 +8,12 @@ When running Workflow 5 (Sent-Items Audit), **exclude every message whose sole r
 
 ## Addresses
 
-- `wblooms325@gmail.com`
-- `williebeamin459@gmail.com`
-- `will.bloomstine@outlook.com`
-- `wb@lakeshark.co`
+Placeholders: replace them with the real forwarding addresses in your installed copy of this skill. Do not commit personal addresses to a shared repository.
+
+- `forward-1@example.com`
+- `forward-2@example.com`
+- `forward-3@example.com`
+- `forward-4@example.com`
 
 ## Usage Notes
 
